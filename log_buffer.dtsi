@@ -1,0 +1,29 @@
+&reserved_memory {
+
+    custom_driver1_lb: log-buffer@80000000{
+        compatible = "log-buffer-region";
+        reg = <0x0 0x80000000 0x0 0x100000>;
+        no-map;
+    };
+
+    custom_driver2_lb: log-buffer@90000000{
+        compatible = "log-buffer-region";
+        reg = <0x0 0x90000000 0x0 0x100000>;
+        no-map;  
+    };
+};
+
+/*
+ * Do the below things in the custom driver device tree file
+ */
+
+&custom_driver1 {
+    memory-region = <&custom_driver1_lb>;
+    memory-region-names = "log-buffer";
+};
+
+&custom_driver2 {
+    memory-region = <&custom_driver2_lb>;
+    memory-region-names = "log-buffer";
+};
+
