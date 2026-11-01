@@ -3,6 +3,13 @@
 #include <linux/of.h>
 #include <linux/mod_devicetable.h>
 #include <linux/sysfs.h>
+#include <linux/of_reserved_mem.h>
+#include <linux/io.h>
+#include <linux/slab.h>
+#include <linux/mutex.h>
+#include <linux/spinlock.h>
+#include <linux/kref.h>
+#include <linux/list.h>
 
 struct log_buffer {
 	struct list_head node;		/* entry on the global list */
@@ -16,7 +23,7 @@ struct log_buffer {
 	size_t head;			/* next write offset, 0..size-1 */
 	bool wrapped;
 
-	spinlock_t lock;
+	spinlock_t lock;	/* to protect writes to buffer */
 	struct kref ref;
 };
 
