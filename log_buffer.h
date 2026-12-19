@@ -11,6 +11,8 @@
 #include <linux/kref.h>
 #include <linux/list.h>
 
+#define LB_MAX_MSG	256	/* incl. trailing '\n' */
+
 struct log_buffer {
 	struct list_head node;		/* entry on the global list */
 	struct device_node *np;		/* reserved-memory node, used for matching */

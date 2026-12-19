@@ -3,6 +3,45 @@
 static LIST_HEAD(lb_list);
 static DEFINE_MUTEX(lb_list_lock);
 
+__printf(2, 3)
+int log_buffer_write(struct log_buffer *lb, const char *fmt, ...)
+{
+	char tmp[LB_MAX_MSG];
+	unsigned long flags;
+	size_t len, first;
+	va_list args;
+
+	if (IS_ERR_OR_NULL(lb) || !fmt)
+		return -EINVAL;
+
+	/* 1. Expand the format; leave one byte spare for the EOL */
+	va_start(args, fmt);
+	len = vscnprintf(tmp, sizeof(tmp) - 1, fmt, args);
+	va_end(args);
+
+	if (!len)
+		return 0;
+	if (tmp[len - 1] != '\n')
+		tmp[len++] = '\n';
+
+	/* 2. Copy into the ring under the lock */
+	spin_lock_irqsave(&lb->lock, flags);
+
+	first = min(len, lb->size - lb->head);	/* bytes until the end */
+	memcpy((char *)lb->base + lb->head, tmp, first);
+	if (first < len)			/* wrap: remainder goes to the start */
+		memcpy(lb->base, tmp + first, len - first);
+
+	if (lb->head + len >= lb->size)
+		lb->wrapped = true;
+	lb->head = (lb->head + len) % lb->size;
+
+	spin_unlock_irqrestore(&lb->lock, flags);
+
+	return len;
+}
+EXPORT_SYMBOL_GPL(log_buffer_write);
+
 static struct log_buffer * lb_create (struct device_node *np)
 {
     struct log_buffer *lb;
